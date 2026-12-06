@@ -1,0 +1,527 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>macOS 沙盒零弹窗与免钥匙串 Git 常驻队列：离线控制面与常驻网络面分离实战 · BigTree</title><meta name="description" content="剖析 macOS 受限沙盒内驱动多仓 Git 同步的五道系统边界，通过离线文件队列控制面与常驻网络执行面物理分离、进程级 GIT_CONFIG_COUNT 凭证覆写与无 /bin/ps 心跳探活，实现单会话零弹窗闭环。"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="BigTree RSS Feed" href="/rss.xml"><script>
+      (() => {
+        const saved = localStorage.getItem('bigtree-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script><link rel="stylesheet" href="/_astro/about.CTphTeJW.css"></head> <body> <header class="site-header"> <div class="shell header-inner"> <a href="/" class="brand" aria-label="BigTree Home"> <span class="brand-mark" aria-hidden="true"> <svg width="30" height="30" viewBox="0 0 64 64" fill="none"> <defs> <linearGradient id="hdr-bt-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#0F2922"></stop> <stop offset="52%" stop-color="#081411"></stop> <stop offset="100%" stop-color="#050B09"></stop> </linearGradient> <radialGradient id="hdr-bt-glow" cx="32" cy="13" r="38" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"></stop> <stop offset="100%" stop-color="#10B981" stop-opacity="0"></stop> </radialGradient> <linearGradient id="hdr-bt-border" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.65"></stop> <stop offset="50%" stop-color="#10B981" stop-opacity="0.24"></stop> <stop offset="100%" stop-color="#059669" stop-opacity="0.12"></stop> </linearGradient> <linearGradient id="hdr-bt-canopy-l" x1="15" y1="11" x2="32" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="48%" stop-color="#10B981"></stop> <stop offset="100%" stop-color="#047857"></stop> </linearGradient> <linearGradient id="hdr-bt-canopy-r" x1="32" y1="10" x2="49" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#ECFDF5"></stop> <stop offset="36%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> <linearGradient id="hdr-bt-stem" x1="32" y1="46" x2="32" y2="55" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> </defs> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-bt-bg)"></rect> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-bt-glow)"></rect> <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#hdr-bt-border)" stroke-width="1.5"></rect> <path d="M32 9.5 C21.2 17.8 14 27.4 14 36.4 C14 43.8 21.4 48.5 32 48.5 V9.5 Z" fill="url(#hdr-bt-canopy-l)"></path> <path d="M32 9.5 C42.8 17.8 50 27.4 50 36.4 C50 43.8 42.6 48.5 32 48.5 V9.5 Z" fill="url(#hdr-bt-canopy-r)"></path> <path d="M32 49.5 V22.5" stroke="#081411" stroke-width="4.2" stroke-linecap="round"></path> <path d="M32 39 L22.8 30.2" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 33.5 L41.8 24" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 47 V54.2" stroke="url(#hdr-bt-stem)" stroke-width="4.4" stroke-linecap="round"></path> </svg> </span> <span class="brand-wordmark notranslate" translate="no">Big<span class="brand-accent">Tree</span></span> <span class="brand-badge notranslate" translate="no">gengzongyuan.github.io</span> </a> <nav class="nav-right" aria-label="Primary Navigation"> <a href="/" class="nav-link">Home</a> <a href="/posts" class="nav-link active">Posts</a> <a href="/about" class="nav-link nav-hide-xs">About</a> <span class="nav-divider nav-ext-desktop" aria-hidden="true"></span> <a href="https://github.com/gengzongyuan" target="_blank" rel="noopener noreferrer" class="nav-link nav-mono nav-ext-desktop notranslate" translate="no">
+GitHub
+</a> <a href="https://x.com/bigtree1862820" target="_blank" rel="noopener noreferrer" class="nav-link nav-mono nav-ext-desktop notranslate" translate="no">
+X
+</a> <a href="https://treeeval.github.io/" target="_blank" rel="noopener noreferrer" class="nav-link nav-mono nav-ext-desktop notranslate" translate="no">
+AI Eval Notes
+</a> <a href="/llms.txt" class="nav-link nav-mono nav-hide-xs notranslate" translate="no">llms.txt</a> <button type="button" class="search-btn" id="open-search-btn" aria-label="Search posts"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <span class="search-btn-label">Search</span> <span class="kbd notranslate" translate="no">⌘K</span> </button> <button type="button" class="theme-btn" id="theme-toggle-btn" aria-label="Toggle color theme"> <span id="theme-label" class="notranslate" translate="no">◐</span> </button> </nav> </div> </header> <script>
+  (() => {
+    const btn = document.getElementById('theme-toggle-btn');
+    const label = document.getElementById('theme-label');
+    const syncLabel = () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      if (label) label.textContent = cur === 'dark' ? '☀' : '☾';
+    };
+    syncLabel();
+    btn?.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('bigtree-theme', next);
+      syncLabel();
+    });
+  })();
+</script> <main style="flex: 1;">  <div class="progress-bar" id="reading-progress"></div> <div class="shell article-grid"> <article data-pagefind-body>   <div class="breadcrumb" data-pagefind-ignore> <a href="/" class="notranslate" translate="no">BigTree</a> / <a href="/posts">归档</a> / <span>DevTools</span> </div> <header class="article-header"> <h1>macOS 沙盒零弹窗与免钥匙串 Git 常驻队列：离线控制面与常驻网络面分离实战</h1> <div class="post-meta" style="margin-bottom: 12px;" data-pagefind-ignore> <span class="lang-chip notranslate lang-zh" translate="no"> 中文 </span> <span class="cat-chip notranslate" translate="no"> DevTools </span> <span>发布于 2026-12-03</span>  <span>·</span> <span>约 8 分钟阅读</span> </div> <div class="tag-row" data-pagefind-ignore> <span class="tag-chip">#macOS沙盒</span><span class="tag-chip">#Git自动化</span><span class="tag-chip">#Agent Harness</span><span class="tag-chip">#研发效能</span> </div> <a href="/posts/macos-sandbox-zero-popup-git-queue/" class="translation-switch" data-pagefind-ignore> <span>🌐</span> <span>Read in English →</span> </a> </header> <div class="prose" id="article-prose" data-copy-label="复制代码" data-copied-label="已复制 ✓"> <p>本文面向在 macOS 桌面受限沙盒客户端（如本地桌面 Agent 模式）中驱动多仓库 Git 同步、GitHub REST API 巡检及外部服务连通性校验的工程师。核心目标是将原本每次远端操作 <span class="katex notranslate" translate="no"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span></span></span></span> 次的联网审批弹窗、系统钥匙串死锁与沙盒证书报错，收敛为<strong>单会话最多 <span class="katex notranslate" translate="no"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span> 次（配 <code translate="no" class="notranslate">launchd</code> 登录自启后为 <span class="katex notranslate" translate="no"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn></mrow><annotation encoding="application/x-tex">0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 次）联网确认</strong>。若仅偶发执行单次手动推送，直接在系统终端敲一行命令即可，无需启用本方案。</p>
+<h2 id="一痛点复盘为什么默认沙盒直调-git-步步踩雷">一、痛点复盘：为什么默认沙盒直调 Git 步步踩雷？</h2>
+<p>在 macOS 受限沙盒内由 AI Agent 直接执行远端 Git 或外部请求时，默认路径会连续撞上五道系统与安全边界：</p>
+<table>
+<thead>
+<tr>
+<th align="left">故障现象与报错特征</th>
+<th align="left">底层根因解剖</th>
+<th align="left">对日常研发流的破坏</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><strong>高频 Allow 审批轰炸</strong></td>
+<td align="left">沙盒默认拦截网络访问；每次发起 <code translate="no" class="notranslate">git fetch</code>、<code translate="no" class="notranslate">git push</code>、<code translate="no" class="notranslate">gh pr list</code> 均需人工点确认</td>
+<td align="left">多仓巡检一次连点 5～10 次弹窗，彻底打断心流</td>
+</tr>
+<tr>
+<td align="left"><strong>钥匙串死锁（<code translate="no" class="notranslate">OSStatus -26276</code>）</strong></td>
+<td align="left">macOS 默认 <code translate="no" class="notranslate">credential.helper=osxkeychain</code> 依赖 GUI 安全会话；沙盒非交互子进程无权读钥匙串</td>
+<td align="left"><code translate="no" class="notranslate">git push</code> 或 <code translate="no" class="notranslate">gh</code> 卡死等待输入或直接鉴权失败</td>
+</tr>
+<tr>
+<td align="left"><strong>SSL 证书缺失与代理闪断</strong></td>
+<td align="left">沙盒精简环境变量后找不到系统根证书链；代理切换时硬编码端口或纯直连均易超时</td>
+<td align="left">报 <code translate="no" class="notranslate">unable to get local issuer certificate</code> 或连接重置</td>
+</tr>
+<tr>
+<td align="left"><strong>隐藏点目录触发桥接断连</strong></td>
+<td align="left">客户端文件工具枚举或读写主目录隐藏点文件夹（如 <code translate="no" class="notranslate">~/.config</code>、<code translate="no" class="notranslate">~/.ssh</code>）易触发桌面桥接异常断流</td>
+<td align="left">会话本地连接句柄失效，被迫重开窗口</td>
+</tr>
+<tr>
+<td align="left"><strong>无 <code translate="no" class="notranslate">/bin/ps</code> 进程探活受限</strong></td>
+<td align="left">沙盒禁止调用 <code translate="no" class="notranslate">/bin/ps</code>（报 <code translate="no" class="notranslate">Operation not permitted</code>）</td>
+<td align="left">常规 <code translate="no" class="notranslate">ps aux</code> 判断后台守护进程存活直接报错</td>
+</tr>
+</tbody>
+</table>
+<h2 id="二核心架构离线控制面与常驻网络面物理分离">二、核心架构：离线控制面与常驻网络面物理分离</h2>
+<p>解决冲突的第一性原理是<strong>把“高频指令下发”与“联网权限持有”解耦到两个不同的操作系统进程平面</strong>（这一思想后来进一步演进为了通用开源方案 <a href="https://github.com/gengzongyuan/gemini-folderbus">gengzongyuan/gemini-folderbus</a>）：</p>
+<ol>
+<li><strong>常驻网络执行面（Resident Network Plane）</strong>：通过 <code translate="no" class="notranslate">launchd</code> 用户级守护进程（或会话冷启动单次授权后以 <code translate="no" class="notranslate">start_new_session=True, close_fds=True</code> 彻底脱离控制终端与标准流句柄）在后台运行 <code translate="no" class="notranslate">queue-daemon.sh</code>，持续持有合法网络栈与用户态环境。</li>
+<li><strong>纯离线文件队列控制面（Zero-Popup Control Plane）</strong>：后续所有 <code translate="no" class="notranslate">git push</code>、<code translate="no" class="notranslate">ls-remote</code>、GitHub API 查询，Agent 均以纯本地文件操作往可见目录 <code translate="no" class="notranslate">pending/</code> 投递任务文件，由守护进程基于 POSIX <code translate="no" class="notranslate">mv</code> 原子抢占执行，并将标准输出与退出码写回 <code translate="no" class="notranslate">done/*.out</code> 与 <code translate="no" class="notranslate">.rc</code>——全程零联网权限请求、零弹窗。</li>
+</ol>
+<h3 id="目录结构与文件权限契约">目录结构与文件权限契约</h3>
+<p>所有队列状态机目录收敛于可见工作路径（如 <code translate="no" class="notranslate">~/workspace/agent-git-queue/</code>），并通过 <code translate="no" class="notranslate">.git/info/exclude</code> 静默排除，确保业务仓库 <code translate="no" class="notranslate">git status</code> 永远干净：</p>
+<table>
+<thead>
+<tr>
+<th align="left">文件 / 子目录</th>
+<th align="left">权限模式</th>
+<th align="left">核心职责说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><code translate="no" class="notranslate">gh_token</code></td>
+<td align="left"><code translate="no" class="notranslate">600</code></td>
+<td align="left">仅当前用户可读写的受限令牌文件，绝不入库、绝不在输出回显</td>
+</tr>
+<tr>
+<td align="left"><code translate="no" class="notranslate">askpass.sh</code></td>
+<td align="left"><code translate="no" class="notranslate">700</code></td>
+<td align="left">Git 免交互凭证应答器：识别提示词分流返回 <code translate="no" class="notranslate">x-access-token</code> 与令牌</td>
+</tr>
+<tr>
+<td align="left"><code translate="no" class="notranslate">git-env.sh</code></td>
+<td align="left"><code translate="no" class="notranslate">700</code></td>
+<td align="left">进程级环境注入器：内存覆写凭证链、挂载 CA 证书、设 500MB 缓冲与代理自动回退</td>
+</tr>
+<tr>
+<td align="left"><code translate="no" class="notranslate">queue-daemon.sh</code></td>
+<td align="left"><code translate="no" class="notranslate">700</code></td>
+<td align="left">常驻消费者：每秒刷新 <code translate="no" class="notranslate">daemon.heartbeat</code>，原子抢占 <code translate="no" class="notranslate">pending/*.job</code> 执行</td>
+</tr>
+<tr>
+<td align="left"><code translate="no" class="notranslate">enqueue.sh</code></td>
+<td align="left"><code translate="no" class="notranslate">700</code></td>
+<td align="left">离线投递客户端：支持 <code translate="no" class="notranslate">--wait --timeout &#x3C;sec></code> 同步等待结果并透传退出码</td>
+</tr>
+<tr>
+<td align="left"><code translate="no" class="notranslate">pending/ running/ done/ failed/</code></td>
+<td align="left"><code translate="no" class="notranslate">755</code></td>
+<td align="left">基于 POSIX <code translate="no" class="notranslate">mv</code> 原子重命名的四态文件状态机，天然防并发重入且全量留痕</td>
+</tr>
+</tbody>
+</table>
+<h2 id="三四大关键机制与反模式对照">三、四大关键机制与反模式对照</h2>
+<h3 id="1-进程级凭证链覆写绝不污染本机-gitconfig">1. 进程级凭证链覆写（绝不污染本机 <code translate="no" class="notranslate">~/.gitconfig</code>）</h3>
+<ul>
+<li><strong>易踩反模式</strong>：运行 <code translate="no" class="notranslate">git config --global credential.helper ""</code> 改写全局配置，或把 Token 拼进 <code translate="no" class="notranslate">.git/config</code> 的 <code translate="no" class="notranslate">remote.origin.url</code>（极易在日志中泄露，且破坏终端日常钥匙串体验）。</li>
+<li><strong>生产级做法</strong>：利用 Git 原生支持的 <code translate="no" class="notranslate">GIT_CONFIG_COUNT</code> 环境变量，<strong>仅在当前子进程内存空间</strong>临时屏蔽 <code translate="no" class="notranslate">credential.helper</code>，配合 <code translate="no" class="notranslate">askpass.sh</code> 应答：</li>
+</ul>
+<pre class="notranslate" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash" translate="no"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">export</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> GIT_TERMINAL_PROMPT</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">0</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">export</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> GIT_ASKPASS</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">$QUEUE_DIR</span><span style="color:#032F62;--shiki-dark:#9ECBFF">/askpass.sh"</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">export</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> GIT_CONFIG_COUNT</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">3</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">export</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> GIT_CONFIG_KEY_0</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"credential.helper"</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">export</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> GIT_CONFIG_VALUE_0</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">""</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">export</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> GIT_CONFIG_KEY_1</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"credential.https://github.com.helper"</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">export</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> GIT_CONFIG_VALUE_1</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">""</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">export</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> GIT_CONFIG_KEY_2</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"http.postBuffer"</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">export</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> GIT_CONFIG_VALUE_2</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"524288000"</span></span></code></pre>
+<h3 id="2-证书链显式挂载500mb-大包缓冲与系统代理自动回退">2. 证书链显式挂载、500MB 大包缓冲与系统代理自动回退</h3>
+<p>拒绝粗暴开启 <code translate="no" class="notranslate">GIT_SSL_NO_VERIFY=true</code>。在 <code translate="no" class="notranslate">git-env.sh</code> 中优先挂载 Homebrew 根证书 <code translate="no" class="notranslate">/opt/homebrew/etc/ca-certificates/cert.pem</code>（回退 <code translate="no" class="notranslate">/etc/ssl/cert.pem</code>），注入 <code translate="no" class="notranslate">500MB</code> <code translate="no" class="notranslate">http.postBuffer</code> 防大提交报 <code translate="no" class="notranslate">HTTP 400 curl 22</code>，并实时解析 <code translate="no" class="notranslate">scutil --proxy</code> 实现“有代理先走代理、失败自动清空代理变量直连重试”。</p>
+<h3 id="3-独立会话脱离与无-binps-沙盒心跳探活">3. 独立会话脱离与无 <code translate="no" class="notranslate">/bin/ps</code> 沙盒心跳探活</h3>
+<p>普通 <code translate="no" class="notranslate">nohup cmd &#x26;</code> 若未关闭标准输出/错误文件描述符，会让外层命令执行器一直卡死等待管道关闭。正确做法是用 Python <code translate="no" class="notranslate">subprocess.Popen(..., stdin=devnull, stdout=logf, stderr=logf, start_new_session=True, close_fds=True)</code> 彻底切断句柄继承（0.5 秒内干净返回）；探活只用 Bash 内建 <code translate="no" class="notranslate">kill -0 "$PID"</code> 叠加 <code translate="no" class="notranslate">daemon.heartbeat</code> 时间戳差值（<code translate="no" class="notranslate">&#x3C; 20s</code>），完全不调外部 <code translate="no" class="notranslate">/bin/ps</code>。</p>
+<h2 id="四真实工程代价与退出边界tldr">四、真实工程代价与退出边界（TL;DR）</h2>
+<ul>
+<li><strong>引入代价</strong>：相比直接调原生 <code translate="no" class="notranslate">git</code>，增加约 <code translate="no" class="notranslate">0.5 ~ 1.0s</code> 的文件轮询拾取延迟与百余行 Shell 状态机脚本维护成本。</li>
+<li><strong>何时直接跳过</strong>：若单次会话只需在末尾执行唯一一次 <code translate="no" class="notranslate">git push</code>，直接在终端敲命令更快；若需要在多分支、Docker、测试与远端 PR 之间高频闭环，建议直接使用进一步泛化后的完整开源套件 <a href="https://github.com/gengzongyuan/gemini-folderbus">gengzongyuan/gemini-folderbus</a>（<code translate="no" class="notranslate">fbus</code>）。</li>
+</ul> </div> <nav data-pagefind-ignore style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:48px;padding-top:24px;border-top:1px solid var(--border);"> <a href="/posts/apple-silicon-qwen3-tts-manim-pipeline/" class="featured-card" style="padding:16px 18px;"> <div class="post-meta" style="margin-bottom:4px;">← 上一篇</div> <div style="font-weight:600;font-size:14.5px;">Apple Silicon 本机离线声纹克隆（Qwen3-TTS MLX）与“以音定画” Manim 视频合片流水线</div> </a> <a href="/posts/macos-sandbox-zero-popup-git-queue/" class="featured-card" style="padding:16px 18px;text-align:right;"> <div class="post-meta" style="justify-content:flex-end;margin-bottom:4px;">下一篇 →</div> <div style="font-weight:600;font-size:14.5px;">Escaping Sandbox Popups &amp; Keychain Deadlocks: A Zero-Popup Git File-Queue Architecture on macOS</div> </a> </nav> </article> <aside class="toc-aside" aria-label="Table of contents" data-pagefind-ignore> <div class="toc-title">目录 · On this page</div> <ul class="toc-list" id="toc-list"> <li class="toc-item depth-2"> <a href="#一痛点复盘为什么默认沙盒直调-git-步步踩雷" data-toc-slug="一痛点复盘为什么默认沙盒直调-git-步步踩雷">一、痛点复盘：为什么默认沙盒直调 Git 步步踩雷？</a> </li><li class="toc-item depth-2"> <a href="#二核心架构离线控制面与常驻网络面物理分离" data-toc-slug="二核心架构离线控制面与常驻网络面物理分离">二、核心架构：离线控制面与常驻网络面物理分离</a> </li><li class="toc-item depth-3"> <a href="#目录结构与文件权限契约" data-toc-slug="目录结构与文件权限契约">目录结构与文件权限契约</a> </li><li class="toc-item depth-2"> <a href="#三四大关键机制与反模式对照" data-toc-slug="三四大关键机制与反模式对照">三、四大关键机制与反模式对照</a> </li><li class="toc-item depth-3"> <a href="#1-进程级凭证链覆写绝不污染本机-gitconfig" data-toc-slug="1-进程级凭证链覆写绝不污染本机-gitconfig">1. 进程级凭证链覆写（绝不污染本机 ~/.gitconfig）</a> </li><li class="toc-item depth-3"> <a href="#2-证书链显式挂载500mb-大包缓冲与系统代理自动回退" data-toc-slug="2-证书链显式挂载500mb-大包缓冲与系统代理自动回退">2. 证书链显式挂载、500MB 大包缓冲与系统代理自动回退</a> </li><li class="toc-item depth-3"> <a href="#3-独立会话脱离与无-binps-沙盒心跳探活" data-toc-slug="3-独立会话脱离与无-binps-沙盒心跳探活">3. 独立会话脱离与无 /bin/ps 沙盒心跳探活</a> </li><li class="toc-item depth-2"> <a href="#四真实工程代价与退出边界tldr" data-toc-slug="四真实工程代价与退出边界tldr">四、真实工程代价与退出边界（TL;DR）</a> </li> </ul> </aside> </div> <script>
+    (() => {
+      // 1. Reading progress bar
+      const bar = document.getElementById('reading-progress');
+      const updateProgress = () => {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
+        if (bar) bar.style.width = pct + '%';
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Wrap code blocks with toolbar + Copy button (preserve translate="no" on code & lang badge)
+      const prose = document.getElementById('article-prose');
+      const copyLabel = prose?.getAttribute('data-copy-label') || 'Copy';
+      const copiedLabel = prose?.getAttribute('data-copied-label') || 'Copied ✓';
+
+      prose?.querySelectorAll('pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-wrapper')) return;
+        pre.setAttribute('translate', 'no');
+        pre.classList.add('notranslate');
+        const lang = pre.getAttribute('data-language') || 'code';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-wrapper';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'code-toolbar';
+        toolbar.innerHTML = `<span class="notranslate" translate="no">${lang}</span><button type="button" class="copy-code-btn">${copyLabel}</button>`;
+
+        const btn = toolbar.querySelector('.copy-code-btn');
+        btn?.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(pre.innerText);
+          btn.textContent = copiedLabel;
+          setTimeout(() => {
+            btn.textContent = copyLabel;
+          }, 1600);
+        });
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(toolbar);
+        wrapper.appendChild(pre);
+      });
+
+      // 3. Scroll-spy TOC active highlighting
+      const tocLinks = Array.from(document.querySelectorAll('#toc-list a[data-toc-slug]'));
+      const targets = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+        .filter(Boolean);
+
+      if (targets.length) {
+        const onScrollSpy = () => {
+          let activeId = targets[0].id;
+          for (const el of targets) {
+            if (el.getBoundingClientRect().top <= 110) {
+              activeId = el.id;
+            }
+          }
+          tocLinks.forEach((a) => {
+            a.classList.toggle('active', a.getAttribute('data-toc-slug') === activeId);
+          });
+        };
+        window.addEventListener('scroll', onScrollSpy, { passive: true });
+        onScrollSpy();
+      }
+    })();
+  </script>  </main> <footer class="site-footer"> <div class="shell footer-inner"> <div style="display:inline-flex;align-items:center;gap:8px;"> <img src="/favicon.svg" alt="" width="18" height="18" style="border-radius:4px;"> <span class="notranslate" translate="no">© 2026 BigTree (Zongyuan Geng) · Built with Astro 5</span> </div> <div class="footer-links notranslate" translate="no"> <a href="https://github.com/gengzongyuan" target="_blank" rel="noopener noreferrer">GitHub</a> <a href="https://x.com/bigtree1862820" target="_blank" rel="noopener noreferrer">X (@bigtree1862820)</a> <a href="https://treeeval.github.io/" target="_blank" rel="noopener noreferrer">TreeEval</a> <a href="/rss.xml">RSS</a> <a href="/sitemap-index.xml">Sitemap</a> <a href="/llms.txt">llms.txt</a> </div> </div> </footer> <div class="search-backdrop" id="search-backdrop" role="dialog" aria-modal="true" aria-label="Search articles"> <div class="search-dialog"> <div class="search-input-row"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <input type="text" id="search-input" class="search-input" placeholder="Search 46 posts by keyword, tag, or topic (EN / 中文)..." autocomplete="off"> <span class="kbd">ESC</span> </div> <div class="search-results" id="search-results"></div> </div> </div> <script>
+  (() => {
+    const backdrop = document.getElementById('search-backdrop');
+    const openBtn = document.getElementById('open-search-btn');
+    const input = document.getElementById('search-input');
+    const resultsBox = document.getElementById('search-results');
+    let fallbackCache = null;
+    let pagefindMod = undefined;
+
+    async function ensurePagefind() {
+      if (pagefindMod !== undefined) return pagefindMod;
+      try {
+        const pfPath = '/pagefind/pagefind.js';
+        const mod = await import(/* @vite-ignore */ pfPath);
+        await mod.init();
+        pagefindMod = mod;
+      } catch {
+        pagefindMod = null;
+      }
+      return pagefindMod;
+    }
+
+    async function ensureFallbackIndex() {
+      if (fallbackCache) return fallbackCache;
+      const res = await fetch('/search-index.json');
+      fallbackCache = await res.json();
+      return fallbackCache;
+    }
+
+    function renderFallbackItems(items) {
+      if (!resultsBox) return;
+      if (!items.length) {
+        resultsBox.innerHTML =
+          '<div style="padding:18px 12px;color:var(--ink-muted);font-size:13.5px;">No matching articles found · 未找到匹配文章</div>';
+        return;
+      }
+      resultsBox.innerHTML = items
+        .slice(0, 20)
+        .map(
+          (item) => `
+          <a class="search-result-item" href="/posts/${item.id}/">
+            <div class="search-result-title">[${item.lang === 'en' ? 'EN' : '中文'}] ${item.title}</div>
+            <div class="search-result-desc">${item.date} · ${item.category} — ${item.description}</div>
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    function renderUnifiedItems(items) {
+      if (!resultsBox) return;
+      if (!items.length) {
+        resultsBox.innerHTML =
+          '<div style="padding:18px 12px;color:var(--ink-muted);font-size:13.5px;">No matching articles found · 未找到匹配文章</div>';
+        return;
+      }
+      resultsBox.innerHTML = items
+        .slice(0, 15)
+        .map(
+          (item) => `
+          <a class="search-result-item" href="${item.url}">
+            <div class="search-result-title">${item.title}</div>
+            <div class="search-result-desc">${item.desc}</div>
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    async function openModal() {
+      backdrop?.classList.add('open');
+      input?.focus();
+      const data = await ensureFallbackIndex();
+      renderFallbackItems(data);
+    }
+
+    function closeModal() {
+      backdrop?.classList.remove('open');
+    }
+
+    openBtn?.addEventListener('click', openModal);
+    backdrop?.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (backdrop?.classList.contains('open')) closeModal();
+        else openModal();
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    input?.addEventListener('input', async () => {
+      const q = input.value.trim();
+      if (!q) {
+        const data = await ensureFallbackIndex();
+        renderFallbackItems(data);
+        return;
+      }
+
+      const [pf, allData] = await Promise.all([ensurePagefind(), ensureFallbackIndex()]);
+      const seenUrls = new Set();
+      const unified = [];
+
+      if (pf) {
+        const search = await pf.search(q);
+        const pfItems = await Promise.all(search.results.slice(0, 12).map((r) => r.data()));
+        for (const p of pfItems) {
+          const normUrl = p.url.endsWith('/') ? p.url : p.url + '/';
+          seenUrls.add(normUrl);
+          unified.push({
+            url: normUrl,
+            title: p.meta?.title || normUrl,
+            desc: p.excerpt || '',
+          });
+        }
+      }
+
+      const lower = q.toLowerCase();
+      for (const item of allData) {
+        const normUrl = `/posts/${item.id}/`;
+        if (seenUrls.has(normUrl)) continue;
+        const hay = [item.title, item.description, item.category, ...(item.tags || []), item.bodySnippet || '']
+          .join(' ')
+          .toLowerCase();
+        if (hay.includes(lower)) {
+          seenUrls.add(normUrl);
+          unified.push({
+            url: normUrl,
+            title: `[${item.lang === 'en' ? 'EN' : '中文'}] ${item.title}`,
+            desc: `${item.date} · ${item.category} — ${item.description}`,
+          });
+        }
+      }
+
+      renderUnifiedItems(unified);
+    });
+  })();
+</script> <dialog id="img-lightbox" class="img-lightbox"> <img id="img-lightbox-target" alt=""> </dialog> <script>
+  (() => {
+    // 1. Dual-source Bilibili + YouTube + MP4 Web Component (<video-card>)
+    const biliEmbedBase = ['https:', '', 'player.bilibili.com', 'player.html'].join('/');
+    const biliWatchBase = ['https:', '', 'www.bilibili.com', 'video'].join('/');
+    const ytEmbedBase = ['https:', '', 'www.youtube-nocookie.com', 'embed'].join('/');
+    const ytWatchBase = ['https:', '', 'www.youtube.com', 'watch'].join('/');
+
+    const isSameOriginPath = (rawUrl) => {
+      if (!rawUrl) return false;
+      if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) return true;
+      if (rawUrl.startsWith('./') || rawUrl.startsWith('../')) return true;
+      try {
+        return new URL(rawUrl, window.location.origin).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    };
+
+    const normalizeLocalUrl = (rawUrl) => {
+      try {
+        return encodeURI(decodeURI(rawUrl));
+      } catch {
+        return encodeURI(rawUrl);
+      }
+    };
+
+    class VideoCardElement extends HTMLElement {
+      connectedCallback() {
+        if (this.dataset.mounted === '1') return;
+        this.dataset.mounted = '1';
+
+        const title = this.getAttribute('title') || 'Video Walkthrough';
+        const bvid = (this.getAttribute('bvid') || '').trim();
+        const youtube = (this.getAttribute('youtube') || '').trim();
+        const mp4 = (this.getAttribute('mp4') || '').trim();
+        const aspect = this.getAttribute('aspect') === '9:16' ? '9:16' : '16:9';
+
+        const sources = [];
+        if (bvid) {
+          sources.push({
+            key: 'bili',
+            label: 'Bilibili',
+            embedUrl: `${biliEmbedBase}?bvid=${encodeURIComponent(bvid)}&page=1&high_quality=1&danmaku=0&autoplay=0`,
+            extUrl: `${biliWatchBase}/${encodeURIComponent(bvid)}/`,
+            extLabel: 'Open on Bilibili ↗',
+            autoMount: false,
+          });
+        }
+        if (youtube) {
+          sources.push({
+            key: 'yt',
+            label: 'YouTube',
+            embedUrl: `${ytEmbedBase}/${encodeURIComponent(youtube)}?rel=0`,
+            extUrl: `${ytWatchBase}?v=${encodeURIComponent(youtube)}`,
+            extLabel: 'Open on YouTube ↗',
+            autoMount: false,
+          });
+        }
+        if (mp4) {
+          const localMp4 = isSameOriginPath(mp4);
+          const resolvedMp4 = localMp4 ? normalizeLocalUrl(mp4) : mp4;
+          sources.push({
+            key: 'mp4',
+            label: localMp4 ? 'Local MP4' : 'Direct MP4',
+            mp4Url: resolvedMp4,
+            extUrl: resolvedMp4,
+            extLabel: 'Open Video ↗',
+            autoMount: localMp4,
+          });
+        }
+        if (!sources.length) return;
+
+        const savedPref = localStorage.getItem('bigtree-video-pref');
+        let activeKey = sources.some((s) => s.key === savedPref) ? savedPref : sources[0].key;
+        const initialSource = sources.find((s) => s.key === activeKey) || sources[0];
+        let loaded = Boolean(initialSource.autoMount);
+
+        this.innerHTML = `
+          <div class="vcard ${aspect === '9:16' ? 'vcard-vertical' : ''}">
+            <div class="vcard-bar">
+              <div class="vcard-title">▶ ${title}</div>
+              <div class="vcard-controls">
+                <div class="vcard-tabs">
+                  ${sources
+                    .map(
+                      (s) =>
+                        `<button type="button" class="vcard-tab" data-source="${s.key}">${s.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                <a class="vcard-ext" target="_blank" rel="noopener noreferrer"></a>
+              </div>
+            </div>
+            <div class="vcard-stage">
+              <button type="button" class="vcard-cover-btn" style="${loaded ? 'display:none;' : ''}">
+                <span class="vcard-play-icon">▶</span>
+                <span class="vcard-cover-hint">Click to load player on demand (zero third-party preload)</span>
+              </button>
+              <div class="vcard-mount" style="display:${loaded ? 'block' : 'none'};width:100%;height:100%;"></div>
+            </div>
+          </div>
+        `;
+
+        const tabs = Array.from(this.querySelectorAll('.vcard-tab'));
+        const extLink = this.querySelector('.vcard-ext');
+        const coverBtn = this.querySelector('.vcard-cover-btn');
+        const mount = this.querySelector('.vcard-mount');
+        let mountedKey = null;
+
+        const mountActivePlayer = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          if (!mount || mountedKey === cur.key) return;
+          mountedKey = cur.key;
+          if (cur.mp4Url) {
+            mount.innerHTML = `<video src="${cur.mp4Url}" controls preload="metadata" playsinline style="width:100%;height:100%;background:#000;display:block;"></video>`;
+          } else {
+            mount.innerHTML = `<iframe src="${cur.embedUrl}" title="${title}" frameborder="0" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0;"></iframe>`;
+          }
+        };
+
+        const syncUI = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          tabs.forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-source') === cur.key);
+          });
+          if (extLink) {
+            extLink.href = cur.extUrl;
+            extLink.textContent = cur.extLabel;
+          }
+          const hint = this.querySelector('.vcard-cover-hint');
+          if (hint) {
+            hint.textContent = `Source: ${cur.label} · Click to play`;
+          }
+          if (loaded) {
+            if (coverBtn) coverBtn.style.display = 'none';
+            if (mount) mount.style.display = 'block';
+            mountActivePlayer();
+          }
+        };
+
+        coverBtn?.addEventListener('click', () => {
+          loaded = true;
+          syncUI();
+        });
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextKey = btn.getAttribute('data-source');
+            if (!nextKey) return;
+            activeKey = nextKey;
+            localStorage.setItem('bigtree-video-pref', activeKey);
+            loaded = true;
+            syncUI();
+          });
+        });
+
+        syncUI();
+      }
+    }
+
+    if (!customElements.get('video-card')) {
+      customElements.define('video-card', VideoCardElement);
+    }
+
+    // 2. Click-to-zoom Image Lightbox for article prose images
+    const dialog = document.getElementById('img-lightbox');
+    const targetImg = document.getElementById('img-lightbox-target');
+    document.querySelectorAll('.prose img').forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', () => {
+        if (!dialog || !targetImg) return;
+        targetImg.src = img.currentSrc || img.src;
+        targetImg.alt = img.alt || '';
+        dialog.showModal();
+      });
+    });
+    dialog?.addEventListener('click', () => dialog.close());
+  })();
+</script> </body></html>

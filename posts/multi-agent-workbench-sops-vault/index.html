@@ -1,0 +1,541 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Taming Multi-Agent Sprawl: Spec-File Relay and a Zero-Plaintext SOPS + age Secret Vault · BigTree</title><meta name="description" content="A systems-level overhaul of a chaotic multi-agent developer workbench: collapsing sprawl into four canonical tracks, replacing nested CLI agent calls with 1-page Spec relays, and building an AI-searchable, zero-plaintext secret vault with SOPS and age."><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="BigTree RSS Feed" href="/rss.xml"><script>
+      (() => {
+        const saved = localStorage.getItem('bigtree-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script><link rel="stylesheet" href="/_astro/about.CTphTeJW.css"></head> <body> <header class="site-header"> <div class="shell header-inner"> <a href="/" class="brand" aria-label="BigTree Home"> <span class="brand-mark" aria-hidden="true"> <svg width="30" height="30" viewBox="0 0 64 64" fill="none"> <defs> <linearGradient id="hdr-bt-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#0F2922"></stop> <stop offset="52%" stop-color="#081411"></stop> <stop offset="100%" stop-color="#050B09"></stop> </linearGradient> <radialGradient id="hdr-bt-glow" cx="32" cy="13" r="38" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"></stop> <stop offset="100%" stop-color="#10B981" stop-opacity="0"></stop> </radialGradient> <linearGradient id="hdr-bt-border" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.65"></stop> <stop offset="50%" stop-color="#10B981" stop-opacity="0.24"></stop> <stop offset="100%" stop-color="#059669" stop-opacity="0.12"></stop> </linearGradient> <linearGradient id="hdr-bt-canopy-l" x1="15" y1="11" x2="32" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="48%" stop-color="#10B981"></stop> <stop offset="100%" stop-color="#047857"></stop> </linearGradient> <linearGradient id="hdr-bt-canopy-r" x1="32" y1="10" x2="49" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#ECFDF5"></stop> <stop offset="36%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> <linearGradient id="hdr-bt-stem" x1="32" y1="46" x2="32" y2="55" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> </defs> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-bt-bg)"></rect> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-bt-glow)"></rect> <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#hdr-bt-border)" stroke-width="1.5"></rect> <path d="M32 9.5 C21.2 17.8 14 27.4 14 36.4 C14 43.8 21.4 48.5 32 48.5 V9.5 Z" fill="url(#hdr-bt-canopy-l)"></path> <path d="M32 9.5 C42.8 17.8 50 27.4 50 36.4 C50 43.8 42.6 48.5 32 48.5 V9.5 Z" fill="url(#hdr-bt-canopy-r)"></path> <path d="M32 49.5 V22.5" stroke="#081411" stroke-width="4.2" stroke-linecap="round"></path> <path d="M32 39 L22.8 30.2" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 33.5 L41.8 24" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 47 V54.2" stroke="url(#hdr-bt-stem)" stroke-width="4.4" stroke-linecap="round"></path> </svg> </span> <span class="brand-wordmark notranslate" translate="no">Big<span class="brand-accent">Tree</span></span> <span class="brand-badge notranslate" translate="no">gengzongyuan.github.io</span> </a> <nav class="nav-right" aria-label="Primary Navigation"> <a href="/" class="nav-link">Home</a> <a href="/posts" class="nav-link active">Posts</a> <a href="/about" class="nav-link nav-hide-xs">About</a> <span class="nav-divider nav-ext-desktop" aria-hidden="true"></span> <a href="https://github.com/gengzongyuan" target="_blank" rel="noopener noreferrer" class="nav-link nav-mono nav-ext-desktop notranslate" translate="no">
+GitHub
+</a> <a href="https://x.com/bigtree1862820" target="_blank" rel="noopener noreferrer" class="nav-link nav-mono nav-ext-desktop notranslate" translate="no">
+X
+</a> <a href="https://treeeval.github.io/" target="_blank" rel="noopener noreferrer" class="nav-link nav-mono nav-ext-desktop notranslate" translate="no">
+AI Eval Notes
+</a> <a href="/llms.txt" class="nav-link nav-mono nav-hide-xs notranslate" translate="no">llms.txt</a> <button type="button" class="search-btn" id="open-search-btn" aria-label="Search posts"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <span class="search-btn-label">Search</span> <span class="kbd notranslate" translate="no">⌘K</span> </button> <button type="button" class="theme-btn" id="theme-toggle-btn" aria-label="Toggle color theme"> <span id="theme-label" class="notranslate" translate="no">◐</span> </button> </nav> </div> </header> <script>
+  (() => {
+    const btn = document.getElementById('theme-toggle-btn');
+    const label = document.getElementById('theme-label');
+    const syncLabel = () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      if (label) label.textContent = cur === 'dark' ? '☀' : '☾';
+    };
+    syncLabel();
+    btn?.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('bigtree-theme', next);
+      syncLabel();
+    });
+  })();
+</script> <main style="flex: 1;">  <div class="progress-bar" id="reading-progress"></div> <div class="shell article-grid"> <article data-pagefind-body>   <div class="breadcrumb" data-pagefind-ignore> <a href="/" class="notranslate" translate="no">BigTree</a> / <a href="/posts">Posts</a> / <span>AI Engineering</span> </div> <header class="article-header"> <h1>Taming Multi-Agent Sprawl: Spec-File Relay and a Zero-Plaintext SOPS + age Secret Vault</h1> <div class="post-meta" style="margin-bottom: 12px;" data-pagefind-ignore> <span class="lang-chip notranslate" translate="no"> EN </span> <span class="cat-chip notranslate" translate="no"> AI Engineering </span> <span>Published 2026-11-27</span>  <span>·</span> <span>7 min read</span> </div> <div class="tag-row" data-pagefind-ignore> <span class="tag-chip">#ai-workflow</span><span class="tag-chip">#secret-management</span><span class="tag-chip">#sops</span><span class="tag-chip">#multi-agent</span> </div> <a href="/posts/multi-agent-workbench-sops-vault-zh/" class="translation-switch" data-pagefind-ignore> <span>🌐</span> <span>阅读中文版 →</span> </a> </header> <div class="prose" id="article-prose" data-copy-label="Copy" data-copied-label="Copied ✓"> <p>Generative AI has compressed day-to-day software delivery timelines dramatically—from scaffolding endpoints and triaging bugs to spinning up single-page prototypes and technical docs. Yet after months of running Gemini, Cursor, Codex, and local open-weight models side by side, I hit an ironic wall: <strong>AI multiplied my raw code throughput tenfold, and promptly wrecked my personal engineering workbench first.</strong></p>
+<p>A few days ago, fed up with stray <code translate="no" class="notranslate">.env</code> files scattered across my desktop and hundreds of half-finished agent threads, I froze all feature work for a full day to re-architect my multi-agent environment from scratch.</p>
+<p>Here is the engineering postmortem of that overhaul: ruthless scope subtraction, replacing nested agent-in-agent CLI calls with deterministic Spec-file relays, and combining <a href="https://github.com/getsops/sops">SOPS</a>, <a href="https://github.com/FiloSottile/age">age</a>, and cloud sync to build a secret vault whose metadata AI agents can query freely without ever seeing a single plaintext credential.</p>
+<h2 id="1-the-failure-mode-10x-code-throughput-10x-workbench-entropy">1. The Failure Mode: 10x Code Throughput, 10x Workbench Entropy</h2>
+<p>Running Gemini as a long-context architect and research hub, Cursor/Codex for multi-file implementation, and local models for lightweight extraction produced three compounding symptoms:</p>
+<ol>
+<li><strong>Context and artifact sprawl</strong>: My local coding agents had accumulated <strong>260+ historical chat threads</strong> packed with stale specs, one-off patches, and overlapping refactor state. My Desktop and cloud-drive root were littered with <code translate="no" class="notranslate">test_demo_v2.py</code> and <code translate="no" class="notranslate">temp_script.sh</code> orphans. Starting work every morning meant spending 5–10 minutes doing digital archaeology just to figure out which branch or thread held the latest state.</li>
+<li><strong>Plaintext API keys everywhere</strong>: Evaluating new model providers and cloud sandboxes meant constantly rotating environment variables across project <code translate="no" class="notranslate">.env</code> files, <code translate="no" class="notranslate">~/.zshrc</code>, and scratch notes. I faced a constant tug-of-war: letting workspace agents scan directories risked leaking live secrets into cloud context windows or Git commits, yet locking everything inside an opaque GUI password manager meant my coding agent couldn’t even answer <em>“which environment variable name maps to the staging evaluation gateway?”</em></li>
+<li><strong>Raw ideas masquerading as active tasks</strong>: Whenever API quotas were plentiful, every passing idea turned into <em>“let’s have an agent spin up a quick POC.”</em> Within weeks I was babysitting six or seven 70%-done repositories—starving my core engineering roadmap of review bandwidth.</li>
+</ol>
+<h2 id="2-subtraction-first-four-canonical-tracks--separating-ideas-from-tasks">2. Subtraction First: Four Canonical Tracks &#x26; Separating Ideas from Tasks</h2>
+<p>Fixing entropy never starts by adding a heavier project-management tool; it starts by shrinking the surface area you agree to maintain.</p>
+<h3 id="1-collapsing-everything-into-four-canonical-tracks">1. Collapsing Everything into Four Canonical Tracks</h3>
+<p>Every repository, script, and draft on disk had to map to one of four top-level tracks—or leave the active workspace:</p>
+<ul>
+<li><code translate="no" class="notranslate">01-Core-Engineering</code> (primary production systems and quality engineering)</li>
+<li><code translate="no" class="notranslate">02-Open-Source</code> (public repositories, evaluation workbenches, and standalone tools)</li>
+<li><code translate="no" class="notranslate">03-Dev-Infra</code> (multi-agent harnesses, automation scripts, and secret governance)</li>
+<li><code translate="no" class="notranslate">04-Publications</code> (technical essays, architecture diagrams, and postmortems)</li>
+</ul>
+<p>Inactive experiments received an explicit <code translate="no" class="notranslate">[Frozen]</code> prefix, and completed or abandoned folders moved into cold archive storage. At the same time, I pruned those 260+ local agent chat threads down to active sessions only and stripped contradictory rules out of global agent memory files.</p>
+<h3 id="2-one-five-column-master-tracker">2. One Five-Column Master Tracker</h3>
+<p>Instead of maintaining a heavyweight Kanban board, a single five-column markdown table tracks active momentum:</p>
+<table>
+<thead>
+<tr>
+<th align="left">Track</th>
+<th align="left">Current Milestone</th>
+<th align="left">Next Atomic Action</th>
+<th align="left">Status / Blocker</th>
+<th align="left">Entry Path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">03-Dev-Infra</td>
+<td align="left"><code translate="no" class="notranslate">kvault</code> CLI wrapper complete</td>
+<td align="left">Schedule daily 18:00 audit cron</td>
+<td align="left">In Progress</td>
+<td align="left"><code translate="no" class="notranslate">~/projects/kvault</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="3-splitting-the-idea-pool-from-the-execution-backlog">3. Splitting the <em>Idea Pool</em> from the <em>Execution Backlog</em></h3>
+<p>Dumping half-baked ideas directly into a to-do list manufactures chronic backlog guilt, while scattering them across scratch files guarantees losing good insights. Separating them into two distinct contracts solved both:</p>
+<table>
+<thead>
+<tr>
+<th align="left">Dimension</th>
+<th align="left">Idea Layer (Scratch Pool)</th>
+<th align="left">Task Layer (Execution Backlog)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><strong>Purpose</strong></td>
+<td align="left">Offload working memory fast; capture raw hypotheses</td>
+<td align="left">Explicit engineering commitments</td>
+</tr>
+<tr>
+<td align="left"><strong>SLA</strong></td>
+<td align="left">Zero deadlines, zero obligation</td>
+<td align="left">Bound to concrete milestones and acceptance gates</td>
+</tr>
+<tr>
+<td align="left"><strong>AI Role</strong></td>
+<td align="left">Tag target track + minimum viable POC prompt</td>
+<td align="left">Concrete implementation steps <em>after</em> human sign-off</td>
+</tr>
+<tr>
+<td align="left"><strong>Lifecycle</strong></td>
+<td align="left">Periodic incubation; promote only after proven value</td>
+<td align="left">Checked off upon verified delivery</td>
+</tr>
+</tbody>
+</table>
+<h3 id="4-spending-surplus-tokens-wisely-three-step-rate-limited-incubation">4. Spending Surplus Tokens Wisely: Three-Step Rate-Limited Incubation</h3>
+<p>Model tokens are cheap; <strong>human verification and architectural review bandwidth is scarce</strong>. To stop agents from mass-producing unreviewed code liabilities, new ideas pass through strict concurrency limits:</p>
+<ol>
+<li><strong>Capture</strong>: Every new idea lands in the Scratch Pool first—never spin up a coding agent on impulse.</li>
+<li><strong>Incubate (WIP = 1)</strong>: At most <em>one</em> idea at a time may be handed to an agent for a bounded POC (such as a single-page prototype or benchmark script).</li>
+<li><strong>Promote or Kill</strong>: Only prototypes that prove real utility in hands-on testing earn a dedicated repository and task breakdown; everything else stops cleanly in place.</li>
+</ol>
+<h2 id="3-multi-agent-collaboration-drop-nested-cli-calls-for-spec-file-relay">3. Multi-Agent Collaboration: Drop “Nested CLI Calls” for Spec-File Relay</h2>
+<p>In my earliest multi-agent setups, I tried running an orchestrator agent inside a terminal and letting it shell out to invoke a second local coding agent CLI recursively. That “Russian-doll” invocation pattern was an operational disaster: doubled token burn, colliding interactive auth prompts, and interleaved terminal logs that were impossible to debug.</p>
+<p>The durable replacement turned out to be dead simple: <strong>eliminate nested agent-to-agent CLI calls and coordinate strictly through 1-page Markdown Spec files.</strong></p>
+<ul>
+<li><strong>Planning &#x26; Cross-Source Synthesis Plane (Gemini)</strong>: Uses long context to synthesize architecture docs and prior constraints. Its <em>sole</em> deliverable is a crisp 1-page specification (for example, <code translate="no" class="notranslate">specs/feat-kvault-cli.md</code>) whose header explicitly stamps the <strong>Recommended Model + Reasoning Tier</strong> (<em>Flagship + High</em> for cross-cutting architectural refactors; <em>Workhorse + Medium</em> for standard spec execution; <em>Fast + Low</em> for mechanical renames and type fixes).</li>
+<li><strong>Execution Plane (Codex / Cursor)</strong>: Starts with an unpolluted terminal session—skipping messy brainstorming transcripts—and consumes the finalized Spec directly to edit code, run tests, and commit.</li>
+<li><strong>Anti-Overengineering Rule</strong>: Only tasks that mutate core logic or external interfaces get a Spec file. Read-only research, log triage, and minor copy edits run via direct prompts—never writing bureaucracy for its own sake.</li>
+</ul>
+<h2 id="4-zero-plaintext-secret-governance-with-sops--age--cloud-sync">4. Zero-Plaintext Secret Governance with SOPS + age + Cloud Sync</h2>
+<p>The sharpest technical bottleneck in a multi-agent workspace is <strong>secret management</strong>:</p>
+<ul>
+<li><strong>Plaintext <code translate="no" class="notranslate">.env</code> files on disk or cloud drive</strong>: One accidental folder share or broad agent workspace scan exposes live production keys immediately.</li>
+<li><strong>Opaque GUI password managers</strong>: Safe, but completely invisible to text tooling—an agent cannot inspect which environment variable names or service endpoints a project expects.</li>
+</ul>
+<p><strong>The sweet spot is Plaintext Keys + Ciphertext Values</strong>: keep structural metadata (<code translate="no" class="notranslate">name</code>, <code translate="no" class="notranslate">env_var</code>, <code translate="no" class="notranslate">purpose</code>) in cleartext so both humans and AI agents can grep the schema freely, while encrypting every sensitive value string via CNCF’s <a href="https://github.com/getsops/sops">SOPS</a> paired with modern <a href="https://github.com/FiloSottile/age">age</a> asymmetric keys.</p>
+<h3 id="1-encryption-policy-sopsyaml">1. Encryption Policy (<code translate="no" class="notranslate">.sops.yaml</code>)</h3>
+<p>At the root of the vault, <code translate="no" class="notranslate">.sops.yaml</code> restricts encryption exclusively to secret-bearing value fields (the recipient below is the standard documentation example public key):</p>
+<pre class="notranslate" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="yaml" translate="no"><code><span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">creation_rules</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">  - </span><span style="color:#22863A;--shiki-dark:#85E89D">path_regex</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">\.enc\.yaml$</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">    age</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">'age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p'</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">    encrypted_regex</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">'^(value|secret|password|token|api_key|private_key)$'</span></span></code></pre>
+<h3 id="2-encrypted-vault-schema-secretsencyaml">2. Encrypted Vault Schema (<code translate="no" class="notranslate">secrets.enc.yaml</code>)</h3>
+<p>Once encrypted and synced to cloud storage, the file looks like this:</p>
+<pre class="notranslate" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="yaml" translate="no"><code><span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">services</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">  - </span><span style="color:#22863A;--shiki-dark:#85E89D">name</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">OpenAI Production Key</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">    env_var</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">OPENAI_API_KEY</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">    purpose</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">Primary backend inference service credential</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">    value</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">ENC[AES256_GCM,data:g6A7hK910xL...,iv:8fK...,tag:9a1...,type:str]</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">  - </span><span style="color:#22863A;--shiki-dark:#85E89D">name</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">Pinecone Vector DB</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">    env_var</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">PINECONE_API_KEY</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">    purpose</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">Retrieval-augmented generation vector index</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">    value</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">ENC[AES256_GCM,data:p2B98zQ...,iv:1aD...,tag:5c3...,type:str]</span></span></code></pre>
+<p>When an AI agent reads <code translate="no" class="notranslate">secrets.enc.yaml</code>, it immediately knows <code translate="no" class="notranslate">OPENAI_API_KEY</code> is the canonical variable for backend inference—while seeing nothing but <code translate="no" class="notranslate">AES256_GCM</code> ciphertext for the secret itself. Wrapped in a ~100-line Python CLI (<code translate="no" class="notranslate">kvault list</code> to inspect cleartext metadata without touching the private key, <code translate="no" class="notranslate">kvault add</code> using <code translate="no" class="notranslate">getpass</code> so secrets never touch <code translate="no" class="notranslate">~/.zsh_history</code>, and <code translate="no" class="notranslate">kvault get</code> decrypting straight into the system clipboard in memory), daily friction drops to zero.</p>
+<h3 id="3-mobile-cloud-preview-trick--three-non-negotiable-key-rules">3. Mobile Cloud Preview Trick &#x26; Three Non-Negotiable Key Rules</h3>
+<p>Because Google Drive treats <code translate="no" class="notranslate">.yaml</code> files as opaque binary downloads on mobile web, exporting the synced copy as <code translate="no" class="notranslate">secrets.enc.yaml.txt</code> makes the cleartext index instantly previewable in any browser; stripping <code translate="no" class="notranslate">.txt</code> during restore lets SOPS decrypt it natively. Three ironclad rules govern the <code translate="no" class="notranslate">age</code> private key:</p>
+<ol>
+<li>The private key never leaves local <code translate="no" class="notranslate">~/.config/sops/age/keys.txt</code>—never committed to Git and never placed inside a synced cloud folder;</li>
+<li>The private key is never pasted into any AI chat prompt;</li>
+<li>One offline physical backup copy of the private key is stored cold.</li>
+</ol>
+<h2 id="5-preventing-entropy-regression-the-daily-1800-audit--sealing-the-box">5. Preventing Entropy Regression: The Daily 18:00 Audit &#x26; Sealing the Box</h2>
+<p>No workspace convention survives a busy week on willpower alone. A scheduled 18:00 daily audit script closes the loop: sweeping stray Desktop files into a dated staging inbox, checking repository naming conventions, counting active agent threads, and scanning <code translate="no" class="notranslate">secrets.enc.yaml.txt</code> line by line via regex to verify every sensitive field starts with <code translate="no" class="notranslate">ENC[AES256_GCM,...]</code>—aborting cloud sync and firing a desktop alert the instant an unencrypted value appears.</p>
+<p>Sharpening the saw only matters if you get back to cutting wood. The most important final step of any developer-infrastructure overhaul is <strong>sealing the box</strong>: let the 18:00 audit run silently in the background, stop tweaking clients and folder layouts, and put 100% of engineering attention back onto shipping core systems.</p> </div> <nav data-pagefind-ignore style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:48px;padding-top:24px;border-top:1px solid var(--border);"> <a href="/posts/multi-agent-workbench-sops-vault-zh/" class="featured-card" style="padding:16px 18px;"> <div class="post-meta" style="margin-bottom:4px;">← Older</div> <div style="font-weight:600;font-size:14.5px;">用 AI 越用越乱？我花一天重构了多端 AI 工作台，并用 SOPS + age + 云盘搭了一套“AI 可管却看不见明文”的密钥库</div> </a> <a href="/posts/end-to-end-dataset-score-readback-closure/" class="featured-card" style="padding:16px 18px;text-align:right;"> <div class="post-meta" style="justify-content:flex-end;margin-bottom:4px;">Newer →</div> <div style="font-weight:600;font-size:14.5px;">全季收官：为什么单条 Trace 通了不算完，必须验完 Dataset Score 回读？</div> </a> </nav> </article> <aside class="toc-aside" aria-label="Table of contents" data-pagefind-ignore> <div class="toc-title">On this page</div> <ul class="toc-list" id="toc-list"> <li class="toc-item depth-2"> <a href="#1-the-failure-mode-10x-code-throughput-10x-workbench-entropy" data-toc-slug="1-the-failure-mode-10x-code-throughput-10x-workbench-entropy">1. The Failure Mode: 10x Code Throughput, 10x Workbench Entropy</a> </li><li class="toc-item depth-2"> <a href="#2-subtraction-first-four-canonical-tracks--separating-ideas-from-tasks" data-toc-slug="2-subtraction-first-four-canonical-tracks--separating-ideas-from-tasks">2. Subtraction First: Four Canonical Tracks &amp; Separating Ideas from Tasks</a> </li><li class="toc-item depth-3"> <a href="#1-collapsing-everything-into-four-canonical-tracks" data-toc-slug="1-collapsing-everything-into-four-canonical-tracks">1. Collapsing Everything into Four Canonical Tracks</a> </li><li class="toc-item depth-3"> <a href="#2-one-five-column-master-tracker" data-toc-slug="2-one-five-column-master-tracker">2. One Five-Column Master Tracker</a> </li><li class="toc-item depth-3"> <a href="#3-splitting-the-idea-pool-from-the-execution-backlog" data-toc-slug="3-splitting-the-idea-pool-from-the-execution-backlog">3. Splitting the Idea Pool from the Execution Backlog</a> </li><li class="toc-item depth-3"> <a href="#4-spending-surplus-tokens-wisely-three-step-rate-limited-incubation" data-toc-slug="4-spending-surplus-tokens-wisely-three-step-rate-limited-incubation">4. Spending Surplus Tokens Wisely: Three-Step Rate-Limited Incubation</a> </li><li class="toc-item depth-2"> <a href="#3-multi-agent-collaboration-drop-nested-cli-calls-for-spec-file-relay" data-toc-slug="3-multi-agent-collaboration-drop-nested-cli-calls-for-spec-file-relay">3. Multi-Agent Collaboration: Drop “Nested CLI Calls” for Spec-File Relay</a> </li><li class="toc-item depth-2"> <a href="#4-zero-plaintext-secret-governance-with-sops--age--cloud-sync" data-toc-slug="4-zero-plaintext-secret-governance-with-sops--age--cloud-sync">4. Zero-Plaintext Secret Governance with SOPS + age + Cloud Sync</a> </li><li class="toc-item depth-3"> <a href="#1-encryption-policy-sopsyaml" data-toc-slug="1-encryption-policy-sopsyaml">1. Encryption Policy (.sops.yaml)</a> </li><li class="toc-item depth-3"> <a href="#2-encrypted-vault-schema-secretsencyaml" data-toc-slug="2-encrypted-vault-schema-secretsencyaml">2. Encrypted Vault Schema (secrets.enc.yaml)</a> </li><li class="toc-item depth-3"> <a href="#3-mobile-cloud-preview-trick--three-non-negotiable-key-rules" data-toc-slug="3-mobile-cloud-preview-trick--three-non-negotiable-key-rules">3. Mobile Cloud Preview Trick &amp; Three Non-Negotiable Key Rules</a> </li><li class="toc-item depth-2"> <a href="#5-preventing-entropy-regression-the-daily-1800-audit--sealing-the-box" data-toc-slug="5-preventing-entropy-regression-the-daily-1800-audit--sealing-the-box">5. Preventing Entropy Regression: The Daily 18:00 Audit &amp; Sealing the Box</a> </li> </ul> </aside> </div> <script>
+    (() => {
+      // 1. Reading progress bar
+      const bar = document.getElementById('reading-progress');
+      const updateProgress = () => {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
+        if (bar) bar.style.width = pct + '%';
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Wrap code blocks with toolbar + Copy button (preserve translate="no" on code & lang badge)
+      const prose = document.getElementById('article-prose');
+      const copyLabel = prose?.getAttribute('data-copy-label') || 'Copy';
+      const copiedLabel = prose?.getAttribute('data-copied-label') || 'Copied ✓';
+
+      prose?.querySelectorAll('pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-wrapper')) return;
+        pre.setAttribute('translate', 'no');
+        pre.classList.add('notranslate');
+        const lang = pre.getAttribute('data-language') || 'code';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-wrapper';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'code-toolbar';
+        toolbar.innerHTML = `<span class="notranslate" translate="no">${lang}</span><button type="button" class="copy-code-btn">${copyLabel}</button>`;
+
+        const btn = toolbar.querySelector('.copy-code-btn');
+        btn?.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(pre.innerText);
+          btn.textContent = copiedLabel;
+          setTimeout(() => {
+            btn.textContent = copyLabel;
+          }, 1600);
+        });
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(toolbar);
+        wrapper.appendChild(pre);
+      });
+
+      // 3. Scroll-spy TOC active highlighting
+      const tocLinks = Array.from(document.querySelectorAll('#toc-list a[data-toc-slug]'));
+      const targets = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+        .filter(Boolean);
+
+      if (targets.length) {
+        const onScrollSpy = () => {
+          let activeId = targets[0].id;
+          for (const el of targets) {
+            if (el.getBoundingClientRect().top <= 110) {
+              activeId = el.id;
+            }
+          }
+          tocLinks.forEach((a) => {
+            a.classList.toggle('active', a.getAttribute('data-toc-slug') === activeId);
+          });
+        };
+        window.addEventListener('scroll', onScrollSpy, { passive: true });
+        onScrollSpy();
+      }
+    })();
+  </script>  </main> <footer class="site-footer"> <div class="shell footer-inner"> <div style="display:inline-flex;align-items:center;gap:8px;"> <img src="/favicon.svg" alt="" width="18" height="18" style="border-radius:4px;"> <span class="notranslate" translate="no">© 2026 BigTree (Zongyuan Geng) · Built with Astro 5</span> </div> <div class="footer-links notranslate" translate="no"> <a href="https://github.com/gengzongyuan" target="_blank" rel="noopener noreferrer">GitHub</a> <a href="https://x.com/bigtree1862820" target="_blank" rel="noopener noreferrer">X (@bigtree1862820)</a> <a href="https://treeeval.github.io/" target="_blank" rel="noopener noreferrer">TreeEval</a> <a href="/rss.xml">RSS</a> <a href="/sitemap-index.xml">Sitemap</a> <a href="/llms.txt">llms.txt</a> </div> </div> </footer> <div class="search-backdrop" id="search-backdrop" role="dialog" aria-modal="true" aria-label="Search articles"> <div class="search-dialog"> <div class="search-input-row"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <input type="text" id="search-input" class="search-input" placeholder="Search 46 posts by keyword, tag, or topic (EN / 中文)..." autocomplete="off"> <span class="kbd">ESC</span> </div> <div class="search-results" id="search-results"></div> </div> </div> <script>
+  (() => {
+    const backdrop = document.getElementById('search-backdrop');
+    const openBtn = document.getElementById('open-search-btn');
+    const input = document.getElementById('search-input');
+    const resultsBox = document.getElementById('search-results');
+    let fallbackCache = null;
+    let pagefindMod = undefined;
+
+    async function ensurePagefind() {
+      if (pagefindMod !== undefined) return pagefindMod;
+      try {
+        const pfPath = '/pagefind/pagefind.js';
+        const mod = await import(/* @vite-ignore */ pfPath);
+        await mod.init();
+        pagefindMod = mod;
+      } catch {
+        pagefindMod = null;
+      }
+      return pagefindMod;
+    }
+
+    async function ensureFallbackIndex() {
+      if (fallbackCache) return fallbackCache;
+      const res = await fetch('/search-index.json');
+      fallbackCache = await res.json();
+      return fallbackCache;
+    }
+
+    function renderFallbackItems(items) {
+      if (!resultsBox) return;
+      if (!items.length) {
+        resultsBox.innerHTML =
+          '<div style="padding:18px 12px;color:var(--ink-muted);font-size:13.5px;">No matching articles found · 未找到匹配文章</div>';
+        return;
+      }
+      resultsBox.innerHTML = items
+        .slice(0, 20)
+        .map(
+          (item) => `
+          <a class="search-result-item" href="/posts/${item.id}/">
+            <div class="search-result-title">[${item.lang === 'en' ? 'EN' : '中文'}] ${item.title}</div>
+            <div class="search-result-desc">${item.date} · ${item.category} — ${item.description}</div>
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    function renderUnifiedItems(items) {
+      if (!resultsBox) return;
+      if (!items.length) {
+        resultsBox.innerHTML =
+          '<div style="padding:18px 12px;color:var(--ink-muted);font-size:13.5px;">No matching articles found · 未找到匹配文章</div>';
+        return;
+      }
+      resultsBox.innerHTML = items
+        .slice(0, 15)
+        .map(
+          (item) => `
+          <a class="search-result-item" href="${item.url}">
+            <div class="search-result-title">${item.title}</div>
+            <div class="search-result-desc">${item.desc}</div>
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    async function openModal() {
+      backdrop?.classList.add('open');
+      input?.focus();
+      const data = await ensureFallbackIndex();
+      renderFallbackItems(data);
+    }
+
+    function closeModal() {
+      backdrop?.classList.remove('open');
+    }
+
+    openBtn?.addEventListener('click', openModal);
+    backdrop?.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (backdrop?.classList.contains('open')) closeModal();
+        else openModal();
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    input?.addEventListener('input', async () => {
+      const q = input.value.trim();
+      if (!q) {
+        const data = await ensureFallbackIndex();
+        renderFallbackItems(data);
+        return;
+      }
+
+      const [pf, allData] = await Promise.all([ensurePagefind(), ensureFallbackIndex()]);
+      const seenUrls = new Set();
+      const unified = [];
+
+      if (pf) {
+        const search = await pf.search(q);
+        const pfItems = await Promise.all(search.results.slice(0, 12).map((r) => r.data()));
+        for (const p of pfItems) {
+          const normUrl = p.url.endsWith('/') ? p.url : p.url + '/';
+          seenUrls.add(normUrl);
+          unified.push({
+            url: normUrl,
+            title: p.meta?.title || normUrl,
+            desc: p.excerpt || '',
+          });
+        }
+      }
+
+      const lower = q.toLowerCase();
+      for (const item of allData) {
+        const normUrl = `/posts/${item.id}/`;
+        if (seenUrls.has(normUrl)) continue;
+        const hay = [item.title, item.description, item.category, ...(item.tags || []), item.bodySnippet || '']
+          .join(' ')
+          .toLowerCase();
+        if (hay.includes(lower)) {
+          seenUrls.add(normUrl);
+          unified.push({
+            url: normUrl,
+            title: `[${item.lang === 'en' ? 'EN' : '中文'}] ${item.title}`,
+            desc: `${item.date} · ${item.category} — ${item.description}`,
+          });
+        }
+      }
+
+      renderUnifiedItems(unified);
+    });
+  })();
+</script> <dialog id="img-lightbox" class="img-lightbox"> <img id="img-lightbox-target" alt=""> </dialog> <script>
+  (() => {
+    // 1. Dual-source Bilibili + YouTube + MP4 Web Component (<video-card>)
+    const biliEmbedBase = ['https:', '', 'player.bilibili.com', 'player.html'].join('/');
+    const biliWatchBase = ['https:', '', 'www.bilibili.com', 'video'].join('/');
+    const ytEmbedBase = ['https:', '', 'www.youtube-nocookie.com', 'embed'].join('/');
+    const ytWatchBase = ['https:', '', 'www.youtube.com', 'watch'].join('/');
+
+    const isSameOriginPath = (rawUrl) => {
+      if (!rawUrl) return false;
+      if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) return true;
+      if (rawUrl.startsWith('./') || rawUrl.startsWith('../')) return true;
+      try {
+        return new URL(rawUrl, window.location.origin).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    };
+
+    const normalizeLocalUrl = (rawUrl) => {
+      try {
+        return encodeURI(decodeURI(rawUrl));
+      } catch {
+        return encodeURI(rawUrl);
+      }
+    };
+
+    class VideoCardElement extends HTMLElement {
+      connectedCallback() {
+        if (this.dataset.mounted === '1') return;
+        this.dataset.mounted = '1';
+
+        const title = this.getAttribute('title') || 'Video Walkthrough';
+        const bvid = (this.getAttribute('bvid') || '').trim();
+        const youtube = (this.getAttribute('youtube') || '').trim();
+        const mp4 = (this.getAttribute('mp4') || '').trim();
+        const aspect = this.getAttribute('aspect') === '9:16' ? '9:16' : '16:9';
+
+        const sources = [];
+        if (bvid) {
+          sources.push({
+            key: 'bili',
+            label: 'Bilibili',
+            embedUrl: `${biliEmbedBase}?bvid=${encodeURIComponent(bvid)}&page=1&high_quality=1&danmaku=0&autoplay=0`,
+            extUrl: `${biliWatchBase}/${encodeURIComponent(bvid)}/`,
+            extLabel: 'Open on Bilibili ↗',
+            autoMount: false,
+          });
+        }
+        if (youtube) {
+          sources.push({
+            key: 'yt',
+            label: 'YouTube',
+            embedUrl: `${ytEmbedBase}/${encodeURIComponent(youtube)}?rel=0`,
+            extUrl: `${ytWatchBase}?v=${encodeURIComponent(youtube)}`,
+            extLabel: 'Open on YouTube ↗',
+            autoMount: false,
+          });
+        }
+        if (mp4) {
+          const localMp4 = isSameOriginPath(mp4);
+          const resolvedMp4 = localMp4 ? normalizeLocalUrl(mp4) : mp4;
+          sources.push({
+            key: 'mp4',
+            label: localMp4 ? 'Local MP4' : 'Direct MP4',
+            mp4Url: resolvedMp4,
+            extUrl: resolvedMp4,
+            extLabel: 'Open Video ↗',
+            autoMount: localMp4,
+          });
+        }
+        if (!sources.length) return;
+
+        const savedPref = localStorage.getItem('bigtree-video-pref');
+        let activeKey = sources.some((s) => s.key === savedPref) ? savedPref : sources[0].key;
+        const initialSource = sources.find((s) => s.key === activeKey) || sources[0];
+        let loaded = Boolean(initialSource.autoMount);
+
+        this.innerHTML = `
+          <div class="vcard ${aspect === '9:16' ? 'vcard-vertical' : ''}">
+            <div class="vcard-bar">
+              <div class="vcard-title">▶ ${title}</div>
+              <div class="vcard-controls">
+                <div class="vcard-tabs">
+                  ${sources
+                    .map(
+                      (s) =>
+                        `<button type="button" class="vcard-tab" data-source="${s.key}">${s.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                <a class="vcard-ext" target="_blank" rel="noopener noreferrer"></a>
+              </div>
+            </div>
+            <div class="vcard-stage">
+              <button type="button" class="vcard-cover-btn" style="${loaded ? 'display:none;' : ''}">
+                <span class="vcard-play-icon">▶</span>
+                <span class="vcard-cover-hint">Click to load player on demand (zero third-party preload)</span>
+              </button>
+              <div class="vcard-mount" style="display:${loaded ? 'block' : 'none'};width:100%;height:100%;"></div>
+            </div>
+          </div>
+        `;
+
+        const tabs = Array.from(this.querySelectorAll('.vcard-tab'));
+        const extLink = this.querySelector('.vcard-ext');
+        const coverBtn = this.querySelector('.vcard-cover-btn');
+        const mount = this.querySelector('.vcard-mount');
+        let mountedKey = null;
+
+        const mountActivePlayer = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          if (!mount || mountedKey === cur.key) return;
+          mountedKey = cur.key;
+          if (cur.mp4Url) {
+            mount.innerHTML = `<video src="${cur.mp4Url}" controls preload="metadata" playsinline style="width:100%;height:100%;background:#000;display:block;"></video>`;
+          } else {
+            mount.innerHTML = `<iframe src="${cur.embedUrl}" title="${title}" frameborder="0" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0;"></iframe>`;
+          }
+        };
+
+        const syncUI = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          tabs.forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-source') === cur.key);
+          });
+          if (extLink) {
+            extLink.href = cur.extUrl;
+            extLink.textContent = cur.extLabel;
+          }
+          const hint = this.querySelector('.vcard-cover-hint');
+          if (hint) {
+            hint.textContent = `Source: ${cur.label} · Click to play`;
+          }
+          if (loaded) {
+            if (coverBtn) coverBtn.style.display = 'none';
+            if (mount) mount.style.display = 'block';
+            mountActivePlayer();
+          }
+        };
+
+        coverBtn?.addEventListener('click', () => {
+          loaded = true;
+          syncUI();
+        });
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextKey = btn.getAttribute('data-source');
+            if (!nextKey) return;
+            activeKey = nextKey;
+            localStorage.setItem('bigtree-video-pref', activeKey);
+            loaded = true;
+            syncUI();
+          });
+        });
+
+        syncUI();
+      }
+    }
+
+    if (!customElements.get('video-card')) {
+      customElements.define('video-card', VideoCardElement);
+    }
+
+    // 2. Click-to-zoom Image Lightbox for article prose images
+    const dialog = document.getElementById('img-lightbox');
+    const targetImg = document.getElementById('img-lightbox-target');
+    document.querySelectorAll('.prose img').forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', () => {
+        if (!dialog || !targetImg) return;
+        targetImg.src = img.currentSrc || img.src;
+        targetImg.alt = img.alt || '';
+        dialog.showModal();
+      });
+    });
+    dialog?.addEventListener('click', () => dialog.close());
+  })();
+</script> </body></html>
